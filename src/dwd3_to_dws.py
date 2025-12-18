@@ -104,9 +104,15 @@ def run_task():
     # 1. 转换秒数
     df['seconds'] = df['阶段耗时'].apply(time_str_to_seconds)
 
+    # === 关键修改：生成执行批次ID ===
+    # 目的：区分同一用户、同一视频的多次执行记录，防止被合并去重。
+    # 逻辑：对于每一个（用户+视频+阶段），计算它是第几次出现。
+    df['run_id'] = df.groupby(['用户', '视频名', '阶段序号']).cumcount()
+
     # 2. 数据透视 (Pivot) -> 变成宽表
+    # 关键修改：将 'run_id' 加入 index，这样不同批次的数据就会被分成不同的行
     df_pivot = df.pivot_table(
-        index=['用户', '视频名'],
+        index=['用户', '视频名', 'run_id'],
         columns='阶段序号',
         values='seconds',
         aggfunc='first'
@@ -124,7 +130,7 @@ def run_task():
     # 对 5 个阶段的秒数进行横向求和
     df_pivot['总时长'] = df_pivot[STAGE_COLUMNS_LIST].sum(axis=1)
 
-    # 5. 整理列顺序
+    # 5. 整理列顺序 (这里会自动丢弃 run_id 列，只保留业务数据)
     df_final = df_pivot[FINAL_COLUMNS].copy()
 
     # ================= 保存结果 =================
@@ -134,7 +140,8 @@ def run_task():
             apply_excel_styles(writer, 'Sheet1')
 
         print(f"✅ DWS 宽表已生成 (含总时长): {OUTPUT_FILE}")
-        print(f"   共处理视频数: {len(df_final)}")
+        # 这里输出的数量应该会变回 23020 / 5 = 4604 (假设) 这样的完整数量
+        print(f"   共处理视频任务数 (含重复跑): {len(df_final)}")
         print(f"   样例数据:\n{df_final.head(1).to_string(index=False)}")
 
     except Exception as e:

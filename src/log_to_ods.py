@@ -5,11 +5,10 @@ from openpyxl.utils import get_column_letter  # 用于获取列号字母 A, B, C
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 # ================= 配置区域 =================
-CURRENT_FILE_PATH = os.path.abspath(__file__)
-PROJECT_ROOT = os.path.dirname(os.path.dirname(CURRENT_FILE_PATH))
-
-RAW_LOGS_DIR = os.path.join(PROJECT_ROOT, 'data', 'raw_logs')
-ODS_OUTPUT_DIR = os.path.join(PROJECT_ROOT, 'output', 'ods')
+# 原始日志绝对路径
+RAW_LOGS_DIR = r"D:\Python\LogWarehouseCleaning\data\raw_logs"
+# 输出 Excel 绝对路径
+ODS_OUTPUT_DIR = r"D:\Python\LogWarehouseCleaning\output\ods"
 
 os.makedirs(ODS_OUTPUT_DIR, exist_ok=True)
 
@@ -17,7 +16,6 @@ TARGET_KEYWORD = "阶段完成"
 LOG_PATTERN = re.compile(
     r"\[(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\].*?【阶段完成】.*?已完成(.*?)，.*?耗时[：:]\s*(\d+:\d+:\d+).*?已保存到[：:]\s*(.*)$"
 )
-
 
 # ================= 功能函数 =================
 
@@ -46,8 +44,6 @@ def apply_excel_styles(writer, sheet_name):
             try:
                 if cell.value:
                     cell_len = len(str(cell.value))
-                    # 考虑到中文字符宽度，稍微给多一点权重（可选）
-                    # 简单处理：直接取长度
                     if cell_len > max_length:
                         max_length = cell_len
             except:
@@ -55,11 +51,8 @@ def apply_excel_styles(writer, sheet_name):
 
         # 设置宽度：基础长度 + 2个字符余量
         adjusted_width = (max_length + 2)
-
-        # 限制最大宽度为 80，防止“原日志内容”太长导致没法看
-        # 限制最小宽度为 10，防止标题被遮挡
+        # 限制最大宽度为 80，最小宽度为 10
         final_width = max(10, min(adjusted_width, 80))
-
         worksheet.column_dimensions[column_letter].width = final_width
 
 
@@ -121,7 +114,6 @@ def run_task():
     # ================= 保存 True.xlsx (带样式) =================
     true_excel_path = os.path.join(ODS_OUTPUT_DIR, 'true.xlsx')
 
-    # 即使数据为空，也要创建带表头的空 DataFrame
     if true_data_list:
         df_true = pd.DataFrame(true_data_list)
         cols = ["来源", "日志时间", "视频名", "阶段名", "阶段耗时", "原日志内容"]
@@ -129,7 +121,6 @@ def run_task():
     else:
         df_true = pd.DataFrame(columns=["来源", "日志时间", "视频名", "阶段名", "阶段耗时", "原日志内容"])
 
-    # 使用 ExcelWriter 上下文管理器来保存并应用样式
     with pd.ExcelWriter(true_excel_path, engine='openpyxl') as writer:
         df_true.to_excel(writer, index=False, sheet_name='Sheet1')
         apply_excel_styles(writer, 'Sheet1')
@@ -151,11 +142,9 @@ def run_task():
         df_false_detail = pd.DataFrame(columns=["来源", "原日志内容", "原因"])
 
     with pd.ExcelWriter(false_excel_path, engine='openpyxl') as writer:
-        # Sheet 1: 失败明细
         df_false_detail.to_excel(writer, sheet_name='清洗失败明细', index=False)
         apply_excel_styles(writer, '清洗失败明细')
 
-        # Sheet 2: 统计概览
         df_stats.to_excel(writer, sheet_name='统计概览', index=False)
         apply_excel_styles(writer, '统计概览')
 
