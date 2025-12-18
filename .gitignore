@@ -1,0 +1,58 @@
+# ==========================
+# Python 基础忽略项
+# ==========================
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# Python 缓存与编译文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ==========================
+# IDE 与 操作系统
+# ==========================
+# PyCharm
+.idea/
+# VS Code
+.vscode/
+# Mac
+.DS_Store
+# Windows
+Thumbs.db
+
+# ==========================
+# 项目数据文件 (关键部分)
+# ==========================
+
+# 1. 原始日志输入 (data/raw_logs)
+# 忽略该目录下的所有日志文件和子文件夹
+data/raw_logs/*
+# 但保留该目录本身（如果里面有 .gitkeep）
+!data/raw_logs/.gitkeep
+
+# 2. 输出结果 (output)
+# 忽略所有层级生成的 Excel 文件
+output/ods/*
+output/dwd/*
+output/dws/*
+output/ads/*
+
+# 忽略生成的统计图片
+output/ads/img/*
+
+# ==========================
+# 例外规则 (保留空目录结构)
+# ==========================
+# 如果你希望 Git 能够追踪这些空文件夹结构，
+# 你需要在这些文件夹里手动创建一个空的 .gitkeep 文件，
+# 然后取消下面这几行的注释：
+
+# !output/ods/.gitkeep
+# !output/dwd/.gitkeep
+# !output/dws/.gitkeep
+# !output/ads/.gitkeep
+# !output/ads/img/.gitkeep
